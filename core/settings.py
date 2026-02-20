@@ -25,7 +25,7 @@ SECRET_KEY = "django-insecure-(nm!a$yo6_^t7s06ymh9d1e&d9#s4(#g82c@c*m##$17b@_pnd
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ["*"]
 import os
 
 STATICFILES_DIRS = [
