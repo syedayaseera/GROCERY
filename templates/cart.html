@@ -1,0 +1,103 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+  <title>My Cart</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+
+<body>
+
+<h2 style="text-align:center;margin:20px;">My Cart</h2>
+
+<div class="products">
+
+  {% for item in cart_items %}
+
+    <div class="product">
+
+      <img src="{{ item.product.image.url }}">
+
+      <p>{{ item.product.name }}</p>
+
+      <p>Qty: {{ item.quantity }}</p>
+
+      <span>₹{{ item.product.price }}</span>
+
+      <br><br>
+
+      <a href="/remove/{{ item.id }}/" class="add-btn">
+        Remove
+      </a>
+
+    </div>
+
+  {% endfor %}
+
+</div>
+
+<h3 style="text-align:center;margin:20px;">
+  Total: ₹{{ total }}
+</h3>
+
+<div class="buy-container">
+    <button id="buyBtn" class="buy-btn">
+        Proceed to Buy
+    </button>
+</div>
+
+<!-- ===== COMING SOON MODAL ===== -->
+
+<div id="soonModal" class="modal">
+
+  <div class="modal-content">
+
+    <span class="close" id="closeSoon">&times;</span>
+
+    <h3>Coming Soon 🚀</h3>
+
+    <p>
+      Checkout and payment will be available soon.
+      Stay tuned!
+    </p>
+
+  </div>
+
+</div>
+<script>
+
+// Elements
+const buyBtn = document.getElementById("buyBtn");
+const soonModal = document.getElementById("soonModal");
+const closeSoon = document.getElementById("closeSoon");
+
+
+// Open modal
+if (buyBtn) {
+  buyBtn.onclick = function(e){
+    e.preventDefault();
+    soonModal.style.display = "block";
+  };
+}
+
+
+// Close modal
+if (closeSoon) {
+  closeSoon.onclick = function(){
+    soonModal.style.display = "none";
+  };
+}
+
+
+// Click outside
+window.onclick = function(e){
+
+  if(e.target === soonModal){
+    soonModal.style.display = "none";
+  }
+
+};
+
+</script>
+</body>
+</html>

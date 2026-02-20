@@ -1,0 +1,388 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Grocery App</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+
+<body>
+
+<!-- ========== HEADER ========== -->
+
+<div class="app-header">
+
+  <div class="header-top">
+
+    <div class="location">📍 Bengaluru</div>
+
+    <div class="header-icons">
+
+      <a href="#" id="notifyBtn">
+        🔔 <span id="notifyCount">0</span>
+      </a>
+
+      {% if user.is_authenticated %}
+        <a href="/cart/">🛒</a>
+        <a href="/users/logout/">🚪</a>
+      {% else %}
+        <a href="#" id="loginBtn">👤</a>
+        <a href="#" id="cartBtn">🛒</a>
+      {% endif %}
+
+    </div>
+
+  </div>
+
+
+  <!-- Search Row -->
+
+  <div class="header-search">
+
+    <form method="GET" action="{% url 'home' %}" id="searchForm">
+
+      🔍
+      <input
+        type="text"
+        name="q"
+        value="{{ query }}"
+        placeholder="Search products..."
+      >
+
+    </form>
+
+    <button id="filterBtn">⚙️</button>
+
+  </div>
+
+</div>
+
+<!-- ========== CATEGORIES ========== -->
+
+<div class="category-slider">
+
+{% for category in categories %}
+
+<a href="{% url 'home' %}?category={{ category.id }}"
+   class="cat-item category-link">
+
+  <div class="cat-img-box">
+
+    {% if category.image %}
+      <img src="{{ category.image.url }}">
+    {% endif %}
+
+  </div>
+
+  <p>{{ category.name }}</p>
+
+</a>
+
+{% endfor %}
+
+</div>
+
+<!-- ========== BANNER SLIDER ========== -->
+
+<div class="banner-slider">
+
+  <div class="banner-track" id="bannerTrack">
+
+    {% for banner in banners %}
+      <div class="banner-slide">
+        <img src="{{ banner.image.url }}">
+      </div>
+    {% endfor %}
+
+  </div>
+
+</div>
+<!-- ========== PRODUCTS ========== -->
+
+<h3 class="section-title">Recommended</h3>
+
+<div class="products">
+
+{% for product in products %}
+
+<div class="product">
+
+  <div
+    class="product-img"
+    style="background-image:url('{{ product.image.url }}');">
+  </div>
+
+  <p>{{ product.name }}</p>
+
+  <span>₹{{ product.price }}</span>
+
+  <br><br>
+<a href="/add/{{ product.id }}/"
+   class="add-btn add-cart-btn">
+   Add
+</a>
+</div>
+
+{% empty %}
+
+<p class="empty">No products found</p>
+
+{% endfor %}
+
+</div>
+
+
+<!-- ========== LOGIN MODAL ========== -->
+
+<div id="loginModal" class="modal">
+
+<div class="modal-content">
+
+<span class="close">&times;</span>
+
+<h3>Login</h3>
+
+<form method="POST" action="/users/login/">
+
+{% csrf_token %}
+
+<input type="email" name="email" placeholder="Email" required>
+<input type="text" name="phone" placeholder="Phone" required>
+
+<button type="submit">Continue</button>
+
+</form>
+
+</div>
+</div>
+
+
+<!-- ========== FILTER MODAL ========== -->
+
+<div id="filterModal" class="modal">
+
+<div class="modal-content">
+
+<span class="close">&times;</span>
+
+<h3>Filter</h3>
+
+<form method="GET">
+
+<select name="sort">
+
+<option value="">Select</option>
+<option value="low">Low → High</option>
+<option value="high">High → Low</option>
+
+</select>
+
+<br><br>
+
+<button type="submit">Apply</button>
+
+</form>
+
+</div>
+</div>
+
+
+<!-- ========== NOTIFY MODAL ========== -->
+
+<div id="notifyModal" class="modal">
+
+<div class="modal-content">
+
+<span class="close">&times;</span>
+
+<h3>Notifications</h3>
+
+<div id="notifyList"></div>
+
+</div>
+</div>
+
+
+<!-- Django Messages -->
+
+<script id="django-messages" type="application/json">
+[
+{% for message in messages %}
+"{{ message|escapejs }}"{% if not forloop.last %},{% endif %}
+{% endfor %}
+]
+</script>
+
+
+<!-- ========== JS ========== -->
+
+<script>
+
+const isAuth =
+"{{ user.is_authenticated|yesno:'true,false' }}" === "true";
+
+
+// Elements
+
+const loginModal  = document.getElementById("loginModal");
+const filterModal = document.getElementById("filterModal");
+const notifyModal = document.getElementById("notifyModal");
+
+const loginBtn = document.getElementById("loginBtn");
+const cartBtn  = document.getElementById("cartBtn");
+
+const filterBtn = document.getElementById("filterBtn");
+const notifyBtn = document.getElementById("notifyBtn");
+
+const notifyCount = document.getElementById("notifyCount");
+const notifyList  = document.getElementById("notifyList");
+
+
+// Helpers
+
+function openModal(m){ m.style.display="block"; }
+function closeModal(m){ m.style.display="none"; }
+
+// Login block
+
+if(!isAuth){
+
+ if(loginBtn) loginBtn.onclick=e=>{
+  e.preventDefault();
+  openModal(loginModal);
+ };
+
+ if(cartBtn) cartBtn.onclick=e=>{
+  e.preventDefault();
+  openModal(loginModal);
+ };
+
+}
+
+// Block category click if not logged in
+document.querySelectorAll(".category-link").forEach(link => {
+
+  link.addEventListener("click", function(e){
+
+    if(!isAuth){
+      e.preventDefault();
+      openModal(loginModal);
+    }
+
+  });
+
+});
+
+// Filter
+
+filterBtn.onclick = ()=> openModal(filterModal);
+
+
+// Notifications
+
+let notifications =
+JSON.parse(localStorage.getItem("notifications")) || [];
+
+
+function renderNotifications(){
+
+ notifyList.innerHTML="";
+
+ if(notifications.length===0){
+  notifyList.innerHTML="<p>No notifications</p>";
+ }else{
+  notifications.forEach(n=>{
+   notifyList.innerHTML+=`<p>• ${n}</p>`;
+  });
+ }
+
+ notifyCount.innerText = notifications.length;
+}
+
+
+function addNotification(msg){
+
+ notifications.push(msg);
+
+ localStorage.setItem(
+ "notifications",
+ JSON.stringify(notifications)
+ );
+
+ renderNotifications();
+}
+
+
+renderNotifications();
+
+
+// Open notify
+
+notifyBtn.onclick = e=>{
+ e.preventDefault();
+ openModal(notifyModal);
+};
+
+
+// Close
+
+document.querySelectorAll(".close").forEach(b=>{
+ b.onclick=()=>{
+  closeModal(loginModal);
+  closeModal(filterModal);
+  closeModal(notifyModal);
+ };
+});
+
+window.onclick = e=>{
+ if(e.target===loginModal) closeModal(loginModal);
+ if(e.target===filterModal) closeModal(filterModal);
+ if(e.target===notifyModal) closeModal(notifyModal);
+};
+
+
+// Django messages
+
+const djangoMessages = JSON.parse(
+ document.getElementById("django-messages").textContent
+);
+
+djangoMessages.forEach(m=>{
+ addNotification(m);
+});
+
+// ========== BANNER SLIDESHOW ==========
+
+const bannerTrack = document.getElementById("bannerTrack");
+
+if (bannerTrack) {
+
+  const slides = document.querySelectorAll(".banner-slide");
+
+  let index = 0;
+
+  function moveSlide() {
+
+    index++;
+
+    if (index >= slides.length) {
+      index = 0;
+    }
+
+    bannerTrack.style.transform =
+      `translateX(-${index * 100}%)`;
+  }
+
+  // Change slide every 3 seconds
+  setInterval(moveSlide, 3000);
+
+}
+
+</script>
+
+</body>
+</html>
